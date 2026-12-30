@@ -42,7 +42,17 @@ No requiere instalar dependencias ni ejecutar un servidor. El juego también pue
 | R | Mostrar u ocultar la guía del recorrido |
 | J / L | Intermitentes izquierdo y derecho |
 
-También cuenta con mandos táctiles para dispositivos compatibles.
+## Jugar desde el celular
+
+El simulador se adapta a pantallas verticales y horizontales. En dispositivos táctiles los controles aparecen automáticamente:
+
+- Flechas: doblar a izquierda o derecha. Se pueden mantener presionadas mientras se acelera o frena.
+- Gas y freno: aceleración, frenado y marcha atrás.
+- Bocina, puertas, cámara e intermitentes: accesos directos.
+- Botón de pausa: continuar, reiniciar, guardar y salir o cambiar opciones.
+- El menú permite elegir gráficos **Fluido** (predeterminado en celulares) o **Detalle**, según el rendimiento del dispositivo.
+
+Para una vista más amplia de la calle, se recomienda jugar con el celular en posición horizontal. Se necesita un navegador con WebGL habilitado; el rendimiento depende del dispositivo.
 
 ## Tecnología
 
@@ -62,7 +72,7 @@ Las fachadas, los vehículos, parte del mobiliario urbano, el tráfico, los hora
 
 ## Estado del proyecto
 
-**Versión 4.0 — Ciudad.** En desarrollo.
+**Versión 4.1 — Ciudad móvil.** En desarrollo.
 
 Próximas mejoras previstas: aumentar el detalle de las fachadas y los colectivos, mejorar las físicas de conducción y ampliar la cobertura de elementos urbanos reales.
 
