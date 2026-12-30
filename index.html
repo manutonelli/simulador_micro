@@ -2,17 +2,17 @@
 <html lang="es-AR"><head><meta charset="utf-8">
 <title>Micrero: La Plata — Edición Realista</title>
 <meta name="claude:search" content="Juego 3D de manejar micros por el casco urbano de La Plata, Argentina, con calles, manos, semáforos y edificios reales de OpenStreetMap. Elegís línea (Norte, Sur, Este, Oeste o 506), sentido y turno, manejás el colectivo, frenás en las paradas, subís pasajeros y tratás de cumplir la planilla de horarios. La partida se guarda sola y se puede retomar. Simulador de colectivo, bus driving game, con diagonales, plazas, semáforos y la Catedral.">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Barlow:wght@400;500;600&display=swap">
 <style>
 :root{--ink:#17191f;--paper:#fff;--mute:#5b606b;--line:#1f5fbf;--lt:#fff;--ok:#1b8a4b;--bad:#c62f2b}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
-body{margin:0;color-scheme:light;background:#a9d4ee;color:var(--ink);font:16px/1.45 Barlow,system-ui,sans-serif;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+body{margin:0;color-scheme:light;background:#a9d4ee;color:var(--ink);font:16px/1.45 Barlow,system-ui,sans-serif;overflow:hidden;touch-action:manipulation;overscroll-behavior:none;user-select:none;-webkit-user-select:none}
 h1,h2,h3,.c{font-family:"Barlow Condensed",Barlow,system-ui,sans-serif}
 button{font:600 16px Barlow,system-ui,sans-serif;color:inherit;border:0;background:none;cursor:pointer;min-height:44px;touch-action:manipulation}
 button:focus-visible{outline:3px solid #ffbf1f;outline-offset:2px}
-canvas{display:block}#gl{position:fixed;inset:0;width:100%;height:100%}
+canvas{display:block}#gl{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
@@ -43,13 +43,16 @@ canvas{display:block}#gl{position:fixed;inset:0;width:100%;height:100%}
 @media(max-width:760px){#menu{inset:30vh 0 0 0;width:100%;padding-top:16px}.sub{font-size:15px}}
 </style>
 <section id="menu">
- <div><h1>Micrero: La Plata</h1><p class="sub">Casco urbano georreferenciado · Ciudad 4.0</p></div>
+ <div id="mobileIntro" hidden class="fine"><span>Controles táctiles · Jugá vertical u horizontal</span></div>
+ <div><h1>Micrero: La Plata</h1><p class="sub">Casco urbano georreferenciado · Ciudad 4.1</p></div>
  <button id="seguir" hidden></button>
  <div id="lines" role="group" aria-label="Línea"></div>
  <div id="info"><div><h2 id="rname"></h2><p id="rmeta"></p></div><button id="flip">Ida ⇄</button></div>
  <div class="seg" id="turnos" role="group" aria-label="Turno"></div>
  <div class="seg" id="clima" role="group" aria-label="Clima" style="grid-template-columns:1fr 1fr"><button id="seco" aria-pressed="true">Seco</button><button id="lluvia" aria-pressed="false">Lluvia</button></div>
+ <div id="qualitySetup" hidden><span>Gráficos</span><div class="seg" role="group" aria-label="Calidad gráfica" style="grid-template-columns:1fr 1fr"><button id="qFluido" aria-pressed="true">Fluido</button><button id="qDetalle" aria-pressed="false">Detalle</button></div></div>
  <div id="paseoBox" style="padding:12px;border:1px solid #d5d8d4;border-radius:8px;background:#f4f6f1"><h2 style="margin:0 0 8px">Paseo libre</h2><div style="display:flex;gap:8px"><select id="paseoLugar" aria-label="Lugar de salida" style="flex:1;min-width:0;padding:8px;border:1px solid #b8bdb6;border-radius:5px;font:inherit"><option value="moreno">Plaza Moreno · Catedral</option><option value="sanmartin">Plaza San Martín · Pasaje Dardo Rocha</option><option value="italia">Plaza Italia · Av. 7</option><option value="estacion">Estación de trenes · Av. 1</option></select><button id="paseoGo" disabled style="white-space:nowrap">Recorrer</button></div><p class="fine" style="margin:7px 0 0">Sin horarios, pasajeros ni recorrido obligatorio. Elegí el turno y manejá libremente.</p></div>
+ <button id="mapToggle" type="button" aria-expanded="false" aria-controls="map" hidden>Ver mapa del recorrido <span aria-hidden="true">⌄</span></button>
  <canvas id="map" role="img" aria-label="Mapa del recorrido"></canvas>
  <button class="go" id="go" disabled>Cargando la ciudad…</button>
 
@@ -93,13 +96,18 @@ body.t #dash{bottom:calc(192px + env(safe-area-inset-bottom));gap:14px;padding:6
 @media(max-height:480px){#toasts{top:12px;min-width:220px;font-size:14px}body.t #dash{bottom:10px}body.t #prompt{bottom:80px}body.t #pausa{top:120px}#mini{width:110px;height:110px}#street{top:128px;width:110px;font-size:15px}.touch button{width:62px;height:62px}#tr{width:134px}}
 </style>
 <section id="hud" hidden>
- <div id="next"><header><span id="nline"></span><span id="clock"></span></header><div><p id="nname"></p><p id="nmeta"></p><p id="nstat" style="margin:2px 0 0"></p></div></div>
+ <div id="next"><header><span id="nline"></span><span id="clock"></span><button id="pauseTouch" aria-label="Pausar partida" title="Pausa" hidden>Ⅱ</button></header><div><p id="nname"></p><p id="nmeta"></p><p id="nstat" style="margin:2px 0 0"></p></div></div>
  <canvas id="mini" width="344" height="344" aria-hidden="true"></canvas><div id="street"></div>
  <div id="toasts" aria-live="polite"></div><div id="prompt" hidden></div>
  <div id="dash"><div><b id="kmh">0</b>km/h</div><div><b id="pax">0</b>a bordo</div><div><div id="bar"><i></i></div>confort</div><div><b id="pts">0</b>puntos</div></div>
  <button id="pausa">Pausa</button>
- <div class="touch" id="tl"><button data-k="left" aria-label="Izquierda">◀</button><button data-k="right" aria-label="Derecha">▶</button></div>
- <div class="touch" id="tr"><button data-k="horn">Bocina</button><button data-k="door">Puertas</button><button data-k="down">Freno</button><button data-k="up">Gas</button></div>
+ <div class="touch" id="touchbar" role="group" aria-label="Controles de cabina">
+   <button id="touchLeft" aria-label="Intermitente izquierdo" aria-pressed="false" title="Giro izquierdo">↶</button>
+   <button id="touchCam" aria-label="Cambiar cámara" title="Cambiar cámara"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 6h4l2-3h4l2 3h4a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="4"/></svg></button>
+   <button id="touchRight" aria-label="Intermitente derecho" aria-pressed="false" title="Giro derecho">↷</button>
+ </div>
+ <div class="touch" id="tl" role="group" aria-label="Dirección"><button data-k="left" aria-label="Doblar a la izquierda"><svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m16 4-11 8 11 8z"/></svg></button><button data-k="right" aria-label="Doblar a la derecha"><svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m8 4 11 8-11 8z"/></svg></button></div>
+ <div class="touch" id="tr" role="group" aria-label="Pedales y puertas"><button data-k="horn" aria-label="Bocina"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 9h4l6-4v14l-6-4H4zM17 8a5 5 0 0 1 0 8M20 5a9 9 0 0 1 0 14"/></svg><span>Bocina</span></button><button data-k="door" aria-label="Abrir o cerrar puertas"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 3h16v18H4zM12 3v18M8 12h1m6 0h1"/></svg><span>Puertas</span></button><button data-k="down" aria-label="Freno y marcha atrás"><b>FRENO</b><small>reversa</small></button><button data-k="up" aria-label="Acelerar"><b>GAS</b><small>acelerar</small></button></div>
 </section>
 
 <style>
@@ -118,6 +126,82 @@ table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:ta
 <section class="dlg" id="pdlg" hidden><div><h2>Pausa</h2><p>Tu recorrido de línea se guarda automáticamente. El paseo libre no modifica tu legajo.</p><div class="row"><button class="go" id="cont">Seguir</button><button id="rest">Empezar de nuevo</button><button id="pmenu">Guardar y salir al menú</button></div>
  <div class="row"><button id="bas"></button><button id="bcam">Cambiar cámara</button><button id="bsnd"></button><button id="bcal"></button><button id="breal">Guía de ruta</button><button id="bclima">Clima: seco</button></div></div></section>
 
+<div id="gameLoading" class="state-overlay" hidden role="status"><div><span class="loading-spinner" aria-hidden="true"></span><h2>Preparando tu colectivo</h2><p>Cargando las calles cercanas…</p></div></div>
+<div id="graphicsError" class="state-overlay" hidden role="alert"><div><h2>Se interrumpió la vista 3D</h2><p id="graphicsMessage">Se guardó tu recorrido. Recargá para recuperar el juego.</p><button id="reloadGame" class="go" onclick="location.reload()">Recargar</button></div></div>
+<style>
+.state-overlay{position:fixed;z-index:30;inset:0;display:grid;place-items:center;background:#111820db;padding:24px;color:#fff;touch-action:manipulation}
+.state-overlay>div{max-width:350px;text-align:center;padding:24px;border-radius:14px;background:#212b35;box-shadow:0 12px 38px #0005}
+.state-overlay h2{font-size:28px;margin:12px 0 6px}.state-overlay p{font-size:15px;margin:0 0 14px;color:#cfd8df}
+.loading-spinner{width:34px;height:34px;display:inline-block;border:3px solid #ffffff30;border-top-color:#fff;border-radius:50%;animation:lp-spin .8s linear infinite}@keyframes lp-spin{to{transform:rotate(360deg)}}
+#mobileIntro,#mapToggle,#qualitySetup{display:none}
+body.t #mobileIntro{display:flex;align-items:center;gap:8px;border-radius:7px;padding:6px 10px;background:#eff4f9;color:#284f73;font-size:12px;line-height:1.25}
+body.t #menu{inset:0 0 0 0;width:auto;max-width:none;height:auto;padding:calc(12px + env(safe-area-inset-top,0px)) calc(14px + env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px)) calc(14px + env(safe-area-inset-left,0px));gap:10px;overflow:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;overscroll-behavior:contain}
+body.t #menu h1{white-space:normal;font-size:clamp(30px,9vw,45px);line-height:1}
+body.t #menu .sub{font-size:13px;line-height:1.25;margin-top:3px!important}
+body.t #lines{gap:7px}body.t #lines button{min-height:56px;padding:7px 9px}body.t #lines b{font-size:23px}body.t #lines span{font-size:11px;line-height:1.2}
+body.t #lines button[aria-pressed=true]{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--ink)}
+body.t #info h2{font-size:20px}body.t #info p{font-size:12px}body.t #flip{padding:0 10px;white-space:nowrap;font-size:14px}
+body.t .seg button{min-height:44px;font-size:14px;padding:5px 3px}body.t .seg small{font-size:10px}
+body.t #paseoBox{padding:9px!important}body.t #paseoBox h2{font-size:20px;margin:0 0 5px!important}body.t #paseoBox select{font-size:16px;min-height:44px}body.t #paseoBox .fine{font-size:11px;line-height:1.2}
+body.t #paseoGo{font-size:14px;padding:0 4px;min-width:72px}
+body.t #qualitySetup{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:10px;font-size:13px;font-weight:600}
+body.t #qualitySetup .seg button{min-height:38px;font-size:13px}
+body.t #mapToggle{display:flex;justify-content:space-between;align-items:center;text-align:left;border:1px solid #d5d8d4;border-radius:6px;padding:0 11px;font-size:13px}
+body.t #map:not(.map-open){display:none}body.t #map{aspect-ratio:1/.55}
+body.t #go{bottom:0;min-height:50px;box-shadow:0 7px 0 7px white;font-size:25px;z-index:4}
+body.t #keys{font-size:12px}body.t #seguir{padding:8px 10px}body.t #seguir b{font-size:20px}body.t #seguir span{font-size:12px}
+body.t .dlg{padding:calc(9px + env(safe-area-inset-top,0px)) calc(9px + env(safe-area-inset-right,0px)) calc(9px + env(safe-area-inset-bottom,0px)) calc(9px + env(safe-area-inset-left,0px))}
+body.t .dlg>div{padding:14px;gap:10px;max-height:100%;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+body.t .dlg h2{font-size:30px}body.t .dlg p{font-size:13px}body.t .row{gap:7px}body.t .row button{flex:1 1 114px;font-size:13px;min-height:44px;padding:7px}body.t .row .go{font-size:21px}
+/* All gameplay controls respect the safe area and stay outside the central driving view. */
+body.t #hud{--pad:10px;--safeL:calc(var(--pad) + env(safe-area-inset-left,0px));--safeR:calc(var(--pad) + env(safe-area-inset-right,0px));--safeT:calc(var(--pad) + env(safe-area-inset-top,0px));--safeB:calc(var(--pad) + env(safe-area-inset-bottom,0px));--pedal:clamp(58px,17vw,76px);--action:44px;--touchGap:7px;--group:calc(var(--pedal)*2 + var(--touchGap))}
+body.t #next{left:var(--safeL);top:var(--safeT);width:calc(100% - var(--safeL) - var(--safeR) - 116px);max-width:265px;border-radius:8px;background:#ffffffef;box-shadow:0 2px 8px #0002}
+body.t #next header{min-height:38px;padding:0 4px 0 9px;gap:5px;align-items:center;font-size:15px}
+body.t #nline{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}body.t #clock{font-size:14px;flex:none}
+body.t #pauseTouch{display:grid;place-items:center;color:inherit;min-width:44px;width:44px;min-height:44px;border-radius:6px;background:#ffffff25;font-weight:800;font-size:19px;padding:0}
+body.t #next div{padding:6px 9px 7px}body.t #nname{font-size:18px;line-height:1.05;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+body.t #nmeta{font-size:11px;line-height:1.15;overflow-wrap:anywhere;margin:3px 0 0}body.t #nstat{font-size:11px;line-height:1.15;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+body.t #mini{right:var(--safeR);top:var(--safeT);width:100px;height:100px;border-width:3px}
+body.t #street{right:var(--safeR);top:calc(var(--safeT) + 106px);width:106px;font-size:11px;line-height:1.2;padding:5px 4px;overflow-wrap:anywhere}
+body.t #pausa{display:none}
+body.t #tl,body.t #tr,body.t #touchbar{position:absolute;margin:0;gap:var(--touchGap);touch-action:none;width:var(--group);pointer-events:none}
+body.t #tl{left:var(--safeL);bottom:var(--safeB);display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+body.t #tr{right:var(--safeR);bottom:var(--safeB);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:var(--action) var(--pedal)}
+body.t #touchbar{left:var(--safeL);bottom:calc(var(--safeB) + var(--pedal) + var(--touchGap));display:grid;width:max(var(--group),146px);grid-template-columns:repeat(3,minmax(44px,1fr))}
+body.t .touch button{pointer-events:auto;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:1px;width:100%;height:var(--pedal);min-width:0;min-height:44px;border-radius:14px;background:#1b222de8;color:white;border:1px solid #ffffff46;box-shadow:0 2px 9px #0004;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;outline:none;padding:3px;font:700 15px "Barlow Condensed",system-ui,sans-serif}
+body.t .touch button.on,body.t .touch button[aria-pressed="true"]{background:#ffcf3a;color:#15191f;border-color:#ffe48f;box-shadow:inset 0 1px 4px #0003}
+body.t #tl button{font-size:29px}body.t #tr button[data-k="up"]{background:#176447ee;border-color:#c6f0d055}
+body.t #tr button[data-k="down"]{background:#a33332ee;border-color:#ffd4d455}body.t #tr button[data-k="up"].on{background:#58c98d;color:#102a20}body.t #tr button[data-k="down"].on{background:#ff7d72;color:#3e1414}
+body.t #tr button b{font-size:16px;line-height:1.05}body.t #tr button small{font:500 10px/1.04 system-ui,sans-serif;opacity:.9}
+body.t #touchbar button,body.t #tr button[data-k="horn"],body.t #tr button[data-k="door"]{height:var(--action);min-height:44px;border-radius:10px;background:#15232ce8;font-size:20px}
+body.t #tr button[data-k="horn"],body.t #tr button[data-k="door"]{flex-direction:row;gap:3px;font:600 10px/1 system-ui,sans-serif}
+body.t #tr button svg{flex:none}body.t #touchbar button[aria-pressed="true"],body.t #tr button[aria-pressed="true"]{background:#ffcf3a;color:#17191f}
+body.t #dash,body.t.cab #dash{left:50%;bottom:calc(var(--safeB) + var(--pedal) + var(--action) + var(--touchGap) + 9px);transform:translateX(-50%);padding:6px 11px;gap:11px;width:max-content;max-width:calc(100% - var(--safeL) - var(--safeR));border-radius:11px;background:#131a22e8}
+body.t #dash div{font-size:10px;line-height:1.2}body.t #dash b,body.t.cab #dash b{font-size:22px}body.t #bar{width:48px;height:6px;margin:8px 0 5px}
+body.t #prompt,body.t.cab #prompt{bottom:calc(var(--safeB) + var(--pedal) + var(--action) + var(--touchGap) + 64px);font-size:15px;line-height:1.15;padding:6px 10px;width:max-content;max-width:calc(100% - 2 * var(--pad) - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px));border-radius:7px}
+body.t #toasts{top:calc(var(--safeT) + 151px);width:min(270px,calc(100% - 20px));min-width:0;max-width:90%;gap:4px}
+body.t #toasts p{font-size:12px;line-height:1.15;padding:6px 9px;box-shadow:0 1px 5px #0004}
+@media (orientation:landscape) and (max-height:600px){
+ body.t #menu{inset:0 auto 0 0;width:min(440px,52vw);padding-right:12px;padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))}
+ body.t #menu h1{font-size:32px}body.t #menu .sub{font-size:12px}body.t #mobileIntro{font-size:11px}
+ body.t #hud{--pad:8px;--pedal:clamp(54px,15.5vh,69px);--action:44px;--touchGap:5px}
+ body.t #next{width:min(230px,32vw)}body.t #next header{min-height:40px;font-size:13px}body.t #next div{padding:4px 7px 6px}body.t #nname{font-size:16px}body.t #nmeta,body.t #nstat{font-size:10px}
+ body.t #mini{width:82px;height:82px}body.t #street{top:calc(var(--safeT) + 87px);width:100px;font-size:10px}
+ body.t #touchbar{width:calc(var(--group) + 15px);grid-template-columns:repeat(3,minmax(44px,1fr))}
+ body.t #dash,body.t.cab #dash{bottom:var(--safeB);width:auto;max-width:calc(100% - 2 * (var(--group) + var(--pad) + 12px) - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px));gap:8px;padding:5px 9px}
+ body.t #dash b,body.t.cab #dash b{font-size:20px}body.t #dash div{font-size:9px}body.t #bar{width:38px}
+ body.t #prompt,body.t.cab #prompt{bottom:calc(var(--safeB) + 53px);max-width:min(300px,calc(100% - 2 * (var(--group) + var(--pad) + 10px)));font-size:13px}
+ body.t #toasts{top:var(--safeT);width:min(250px,calc(100vw - 46vw));min-width:0;max-width:31vw;font-size:11px}
+ body.t #toasts p{font-size:11px;padding:5px 8px}
+}
+@media (orientation:landscape) and (max-width:640px){body.t #dash,body.t.cab #dash{gap:7px;padding:5px 6px}body.t #dash>div:nth-child(3){display:none}body.t #tr button[data-k="horn"],body.t #tr button[data-k="door"]{font-size:9px;gap:1px}body.t #tr button svg{width:14px}}
+@media (orientation:portrait) and (max-width:360px){
+ body.t #hud{--pad:7px;--pedal:58px;--touchGap:5px;--action:44px}
+ body.t #touchbar{width:140px;grid-template-columns:repeat(3,minmax(44px,1fr));gap:3px}
+ body.t #next{width:calc(100% - var(--safeL) - var(--safeR) - 98px)}body.t #mini{width:88px;height:88px}body.t #street{top:calc(var(--safeT) + 93px);width:92px}
+ body.t #dash{gap:8px;padding:5px 9px}body.t #toasts{top:calc(var(--safeT) + 135px)}
+}
+</style>
 <script>
 console.warn('Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation'),
 /**
@@ -23063,8 +23147,9 @@ const LINEAS=[
 </script>
 <script>
 // Cómo se ve la ciudad: texturas generadas, fachadas, árboles, edificios emblemáticos, cielo y luz.
-const TOUCH=matchMedia('(pointer:coarse)').matches;
-const renderer=new THREE.WebGLRenderer({canvas:document.getElementById('gl'),antialias:true,powerPreference:'high-performance'});
+const TOUCH=matchMedia('(any-pointer:coarse)').matches||(navigator.maxTouchPoints>0&&matchMedia('(hover:none)').matches);
+let renderer;try{renderer=new THREE.WebGLRenderer({canvas:document.getElementById('gl'),antialias:!TOUCH,powerPreference:'high-performance',alpha:false});}catch(err){document.getElementById('graphicsMessage').textContent='Tu navegador no pudo iniciar WebGL. Probá cerrar otras pestañas, recargar o abrir en Safari/Chrome actualizado.';document.getElementById('graphicsError').hidden=false;throw err}
+
 renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(60,1,.4,2600);
 const hemi=new THREE.HemisphereLight(0xffffff,0x8a8272,.5),sun=new THREE.DirectionalLight(0xfff1d8,3);
@@ -23491,7 +23576,7 @@ function armarTrozo(t){
  detallesVia(t,det);g.traverse(o=>{if(o.isInstancedMesh)o.computeBoundingSphere()});scene.add(g)}
 function soltarTrozo(t){scene.remove(t.g);t.g.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(o.userData.ownedMaterial)o.material.dispose();if(o.geometry&&![cubo,tanque,copaG,troncoG,ruedaG,poste,focoG,charG,suelG,semG,cajG,...discG,...AUTO.flatMap(a=>[a.cuerpo,a.vidrio])].includes(o.geometry))o.geometry.dispose()});(t.prop||[]).forEach(p=>p.dispose());t.g=t.det=t.ch=t.dis=t.prop=null;for(const c of t.cars){const L=estac.en(c[0],c[1]),i=L.indexOf(c);if(i>=0)L.splice(i,1)}t.cars=[]}
 // arma lo que falta alrededor; n = cuántos trozos por llamada
-function cerca(x,z,radio,rdet,n=1){const f=[];for(const t of TRZ.values()){const d=Math.max(0,Math.hypot(t.x-x,t.z-z)-TT_*.7);if(t.g){t.det.visible=d<rdet;if(d>radio+220)soltarTrozo(t)}else if(d<radio)f.push([d,t])}f.sort((a,b)=>a[0]-b[0]);for(const q of f.slice(0,n)){armarTrozo(q[1]);q[1].det.visible=q[0]<rdet}return f.length}
+function cerca(x,z,radio,rdet,n=1){const f=[];for(const t of TRZ.values()){const d=Math.max(0,Math.hypot(t.x-x,t.z-z)-TT_*.7);if(t.g){t.det.visible=d<rdet;if(d>radio+(TOUCH?145:220))soltarTrozo(t)}else if(d<radio)f.push([d,t])}f.sort((a,b)=>a[0]-b[0]);for(const q of f.slice(0,n)){armarTrozo(q[1]);q[1].det.visible=q[0]<rdet}return f.length}
 const LC=[0x2cff7a,0xffc21a,0xff2a22].map(c=>new THREE.Color(c)),LA=[0x0c2a18,0x33280a,0x330c0a].map(c=>new THREE.Color(c));
 function pintarLuces(T){for(const t of TRZ.values()){if(!t.dis)continue;let c=0;t.lu.forEach((l,i)=>{const s=luz(l,T);if(l.s===s)return;l.s=s;c=1;for(let k=0;k<3;k++)t.dis[k].setColorAt(i,k===s?LC[k]:LA[k])});if(c)for(const d of t.dis)d.instanceColor.needsUpdate=true}}
 
@@ -23507,7 +23592,7 @@ void main(){vec3 n=normalize(d);float h=max(n.y,0.);vec3 c=mix(hor,top,pow(smoot
  if(lin>.5){if(n.y<0.)c=mix(hor,vec3(.5,.47,.43)*(hor.r*.9+.05),smoothstep(0.,-.12,n.y));c=pow(max(c,0.),vec3(2.2));float g=dot(c,vec3(.3,.55,.15));c=mix(c,vec3(g)*vec3(1.06,1.,.92),.62)*1.6;}gl_FragColor=vec4(c,1.);}`});
 const cielo=new THREE.Mesh(new THREE.SphereGeometry(100,32,20),mCielo);cielo.renderOrder=-10;cielo.frustumCulled=false;scene.add(cielo);
 const pm=new THREE.PMREMGenerator(renderer),esc2=new THREE.Scene(),ciel2=new THREE.Mesh(cielo.geometry,mCielo);esc2.add(ciel2);let hora=HORAS.manana,envA=null,horaActual='manana',climaLluvia=false;
-const lluviaN=460,gotasPos=new Float32Array(lluviaN*6),gotasSeed=Array.from({length:lluviaN},()=>[(rnd()-.5)*43,(rnd()-.5)*25,(rnd()-.5)*43,.55+rnd()*.65,13+rnd()*8]);
+const lluviaN=TOUCH?220:460,gotasPos=new Float32Array(lluviaN*6),gotasSeed=Array.from({length:lluviaN},()=>[(rnd()-.5)*43,(rnd()-.5)*25,(rnd()-.5)*43,.55+rnd()*.65,13+rnd()*8]);
 const lluviaGeo=new THREE.BufferGeometry();lluviaGeo.setAttribute('position',new THREE.BufferAttribute(gotasPos,3).setUsage(THREE.DynamicDrawUsage));
 const lluviaObj=new THREE.LineSegments(lluviaGeo,new THREE.LineBasicMaterial({color:0xc9d7e0,transparent:true,opacity:.30,depthWrite:false,depthTest:true}));lluviaObj.frustumCulled=false;lluviaObj.visible=false;scene.add(lluviaObj);
 function lluviaVista(dt){lluviaObj.visible=climaLluvia;if(!climaLluvia)return;
@@ -23521,7 +23606,9 @@ function ponerHora(k){horaActual=k;hora=HORAS[k];for(const q of['top','hor','nub
  if(climaLluvia){uC.top.value.set(hora.n===1?0x18232e:0x87949d);uC.hor.value.set(hora.n===1?0x303d49:0xb7c0c6);uC.nub.value.set(hora.n===1?0x303943:0x8b959c);uC.cs.value.multiplyScalar(.13);uC.cl.value=.24;sun.intensity*=.45;hemi.intensity*=.85;scene.fog.color.set(hora.n===1?0x303d49:0xb7c0c6)}
  mAsf.roughness=climaLluvia?.29:.93;mAsf.color.set(climaLluvia?0x9ba3a8:0xffffff);mConRoad.roughness=climaLluvia?.40:.96;mConRoad.color.set(climaLluvia?0xa5a9a8:0xffffff);mAdo.roughness=climaLluvia?.33:.75;
  uC.lin.value=1;const e=pm.fromScene(esc2,.02,.1,200);uC.lin.value=0;envA&&envA.dispose();envA=e;scene.environment=e.texture;scene.traverse(o=>{if(o.material&&o.material.isMeshStandardMaterial)o.material.envMapIntensity=hora.ei});for(const q of[mEd,mReal,mEx,mTan,mNeg,mCopa,mFlor,mTr,mCarro,mVid,mRue,mConRoad,mAsf,mDirtRoad,mPoste,mSem,mCaj,mAdo,mPin,mChp,...Object.values(mSup)])q.envMapIntensity=hora.ei}
-let calid=1;function ponerCalidad(q){calid=q;renderer.setPixelRatio(Math.min(devicePixelRatio,q?(TOUCH?1.5:1.8):1));const sh=!!q;if(sun.castShadow!==sh){sun.castShadow=sh}const z=TOUCH?1024:2048;sun.shadow.mapSize.set(z,z);}
+let calid=1,mobileScale=.95;
+function ponerCalidad(q){calid=q?1:0;mobileScale=calid?1.2:.95;renderer.setPixelRatio(Math.min(devicePixelRatio,TOUCH?mobileScale:(calid?1.8:1)));const sh=!!calid;sun.castShadow=sh;renderer.shadowMap.enabled=sh;const z=TOUCH?768:2048;sun.shadow.mapSize.set(z,z);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}
+function reducirResolucion(){if(!TOUCH||mobileScale<=.66)return false;mobileScale=Math.max(.65,mobileScale-.12);renderer.setPixelRatio(Math.min(devicePixelRatio,mobileScale));return true}
 
 </script>
 <script>
@@ -23559,15 +23646,15 @@ function armarRuta(L,rev){
  return{L,path,len,stops,de:rev?L.a:L.de,a:rev?L.de:L.a}}
 
 /* ---------- mapa ---------- */
-const MS=.4,MB=2360,base=document.createElement('canvas');base.width=base.height=MB; // arriba = calle 1, izquierda = 32
-const mx=(x,z)=>[MB/2+z*MS,MB/2+60-x*MS];
+const MS=TOUCH?.30:.4,MB=TOUCH?1770:2360,base=document.createElement('canvas');base.width=base.height=MB; // arriba = calle 1, izquierda = 32
+const mx=(x,z)=>[MB/2+z*MS,MB/2+150*MS-x*MS];
 {const g=base.getContext('2d'),tr=p=>{p.forEach((q,i)=>g[i?'lineTo':'moveTo'](...mx(q[0],q[1])));g.closePath()};g.fillStyle='#fbfbf8';g.fillRect(0,0,MB,MB);
  for(const b of blocks){g.fillStyle=['#e2e4dc','#a9cc8b','#9cc47a','#cfd8bd','#d5d7ce','#c3d2b0'][b.t];g.beginPath();tr(b.p);b.h.forEach(tr);g.fill('evenodd');g.fillStyle='#bfb9a9';for(const e of b.ed){g.beginPath();tr(e.p);g.fill()}}
  for(const a of REALMAP.areas){if(a[1]!==0)continue;g.fillStyle='#88b5bf';g.beginPath();tr(pares(a[2]));g.fill()}
  g.lineCap='round';for(const p of REALMAP.paths){g.strokeStyle=p[6]===2?'#558a63':'#edecdf';g.lineWidth=Math.max(.5,p[5]/10*MS);g.beginPath();g.moveTo(...mx(p[1]/10,p[2]/10));g.lineTo(...mx(p[3]/10,p[4]/10));g.stroke()}
  g.fillStyle='#b98d6e';for(const k in D.lm){const q=D.lm[k];g.beginPath();tr([[q[0],q[1]],[q[2],q[1]],[q[2],q[3]],[q[0],q[3]]]);g.fill()}}
 let ruta;
-function dibujarMapa(){const c=$('map'),d=Math.min(devicePixelRatio,2),w=c.clientWidth,h=c.clientHeight;if(!w)return;c.width=w*d;c.height=h*d;const g=c.getContext('2d');
+function dibujarMapa(){const c=$('map'),d=Math.min(devicePixelRatio,TOUCH?1.35:2),w=c.clientWidth,h=c.clientHeight;if(!w)return;c.width=w*d;c.height=h*d;const g=c.getContext('2d');
  const P=ruta.path.map(p=>mx(p.x,p.z)),xs=P.map(p=>p[0]),ys=P.map(p=>p[1]);let x0=Math.min(...xs)-90,x1=Math.max(...xs)+90,y0=Math.min(...ys)-70,y1=Math.max(...ys)+70;const k=Math.min(w/(x1-x0),h/(y1-y0)),cx=(x0+x1)/2,cy=(y0+y1)/2;
  g.setTransform(d*k,0,0,d*k,d*(w/2-cx*k),d*(h/2-cy*k));g.fillStyle='#e9ebe4';g.fillRect(-4000,-4000,9000,9000);g.drawImage(base,0,0);
  g.lineJoin=g.lineCap='round';for(const[s,l]of[['#fff',9],[ruta.L.c,5.5]]){g.strokeStyle=s;g.lineWidth=l/k;g.beginPath();P.forEach((p,i)=>g[i?'lineTo':'moveTo'](...p));g.stroke()}
@@ -23629,7 +23716,8 @@ function actualizarGiros(T){giroMaterial.forEach((m,i)=>m.color.set(intermitente
 const luzBus=new THREE.SpotLight(0xffedc0,0,70,.55,.6,1.1);luzBus.position.set(0,1.4,5.7);luzBus.target.position.set(0,-1.5,22);bus.add(luzBus,luzBus.target);
 
 // autos en movimiento (instanciados)
-const NC=40,im=(m,n,g=cubo)=>{const o=new THREE.InstancedMesh(g,m,n);o.frustumCulled=false;o.castShadow=true;scene.add(o);return o};
+const cantidadAutos=n=>TOUCH?Math.min(n,calid?20:13):n;
+const NC=TOUCH?28:40,im=(m,n,g=cubo)=>{const o=new THREE.InstancedMesh(g,m,n);o.frustumCulled=false;o.castShadow=true;scene.add(o);return o};
 const aB=AUTO.map(a=>im(mCarro,NC,a.cuerpo)),aT=AUTO.map(a=>im(mVid,NC,a.vidrio)),aR=im(mRue,NC,ruedaG),aL=im(new THREE.MeshBasicMaterial({color:0xffffff,toneMapped:false}),NC*4);aL.castShadow=false;
 const aTrim=im(lam(0x24282b,{roughness:.55}),NC*4),aPlate=im(lam(0xd9d9d3,{roughness:.6}),NC*2);aPlate.castShadow=aTrim.castShadow=false;
 const aGrille=im(lam(0x171b1e,{roughness:.45,metalness:.35}),NC),aHandle=im(lam(0x9b9d9b,{roughness:.4,metalness:.7}),NC*4),aBlue=im(lam(0x254f8b,{roughness:.65}),NC*2);
@@ -23657,7 +23745,7 @@ function persona(x,z,h,agente){const g=new THREE.Group(),A=a=>a[R()*a.length|0],
 // Transeúntes que caminan por veredas, separados de los pasajeros.
 const peatonesUrbanos=[];
 function moverPeatones(dt,T){
- const objetivo=turno==='noche'?5:turno==='pico'?16:11,lim=calid?objetivo:Math.min(7,objetivo);
+ const objetivo=turno==='noche'?5:turno==='pico'?16:11,lim=TOUCH?Math.min(calid?9:5,objetivo):calid?objetivo:Math.min(7,objetivo);
  while(peatonesUrbanos.length<lim){const g=persona(G.x,G.z,0,false);g.visible=false;peatonesUrbanos.push({g,e:null,m:0,s:1,v:.8+R()*.7})}
  for(let i=0;i<peatonesUrbanos.length;i++){const p=peatonesUrbanos[i];if(i>=lim){p.g.visible=false;continue}const g=p.g;
  if(!p.e||Math.hypot(g.position.x-G.x,g.position.z-G.z)>105){
@@ -23681,13 +23769,13 @@ const etiquetasLugar=PLACES.map(([n,x,z,,y])=>cartel(n,x,y+4,z));
 let camK=store.get('cam',0),asist=store.get('asist',true),guias=store.get('guias',true);
 function cambiaGuias(){guias=!guias;store.set('guias',guias);toast(guias?'Guías visibles':'Vista realista: sin marcas flotantes');rot()}
 
-const K={};const fmt=m=>{m=Math.floor(m+1e-6);return String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(m%60).padStart(2,'0')};
+const K={},keyboardHeld=new Set(),touchHeld=new Map();const fmt=m=>{m=Math.floor(m+1e-6);return String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(m%60).padStart(2,'0')};
 const poisson=l=>{let k=0,p=Math.exp(-l),q=R();while(q>p&&k<14){k++;q*=R()}return k};
 const DICHOS=['Dale fiera, que llego tarde a la facu.','¿Me avisás cuando estemos por Plaza Italia?','¡Córranse al fondo que hay lugar!','Hace cuarenta minutos que espero…','¿Este me deja en el Policlínico?','Buen día, hasta 1 y 50.','¿Pasás por la Terminal?','Otra vez cortada la 7, no te puedo creer.','¿Tenés aire o es un chiste?','Gracias, capo.'];
 const QUEJA=['¡Eh, llevamos gente, no ganado!','¡Aprendé a manejar, animal!','¡Casi me como el asiento!','¡Pará un poco, Fangio!'];
 
 function toast(t,c='',d=2600){const T=$('toasts');for(const e of T.children)if(e.textContent===t)return;const p=document.createElement('p');p.textContent=t;p.className=c;T.append(p);while(T.children.length>3)T.firstChild.remove();setTimeout(()=>p.remove(),d)}
-function limpiar(){if(!G)return;for(const o of G.objs)scene.remove(o);for(const s of G.stops)for(const p of s.gente)scene.remove(p);for(const c of G.colados)c.g&&scene.remove(c.g);cars=[]}
+function limpiar(){soltarControles();if(!G)return;for(const o of G.objs)scene.remove(o);for(const s of G.stops)for(const p of s.gente)scene.remove(p);for(const c of G.colados)c.g&&scene.remove(c.g);cars=[]}
 function arrancar(d){intermitente=0;ocultarPeatones();
  if(d){sel=Math.max(0,LINEAS.findIndex(l=>l.id===d.l));vuelta=d.v;turno=d.t;menu()}
  limpiar();audio();const T=TURNOS[turno],L=ruta.L,stops=ruta.stops.map(s=>({...s,gente:[],baja:0,subio:0,done:false})),n=stops.length;
@@ -23706,9 +23794,9 @@ function arrancar(d){intermitente=0;ocultarPeatones();
  if(d){d.doble.forEach(doble);d.bac.forEach(b=>bache({x:b[0],z:b[1]},b[2]));d.col.forEach(c=>colar(...c));Object.assign(G,d.G);G.camH=G.h;while(cerca(G.x,G.z,60,200,3));d.st.forEach((s,i)=>Object.assign(stops[i],s.s))}
  else{meter(turno==='noche'?3:6,p=>ancho(p)&&cruz(p),p=>doble([p.x-p.dz*1.1,p.z+p.dx*1.1,Math.atan2(p.dx,p.dz)]));meter(9,()=>true,p=>bache(p));meter(4,cruz,(p,k)=>colar(k,R()<.4))}
  bmat.color.set(L.c);pintarMicro(L);for(const m of mLat)m.emissiveIntensity=turno==='noche'?.16:0;mF.color.set(L.c).lerp(new THREE.Color(0xffffff),.2);led(L.n.toUpperCase()+' '+L.r+' '+ruta.a.toUpperCase());luzBus.intensity=turno==='manana'?0:turno==='pico'?40:260;vidrio.emissive.set(turno==='noche'?0x6b5a34:0);
- for(let i=0;i<T.cars;i++)nuevoAuto(true);
+ for(let i=0;i<cantidadAutos(T.cars);i++)nuevoAuto(true);
  bus.visible=flechas.visible=true;G.camH=G.h;estado='juego';$('menu').hidden=$('end').hidden=$('pdlg').hidden=true;$('hud').hidden=false;$('toasts').innerHTML='';$('nline').textContent=L.n+' '+L.r+' a '+ruta.a;
- scene.fog.near=110;scene.fog.far=TOUCH?420:560;cam.far=scene.fog.far+40;encuadre(85);cam.updateProjectionMatrix();
+ distanciaVista();encuadre(85);cam.updateProjectionMatrix();
  if(d)toast('Partida recuperada. ¡A la calle!','good',3500);else toast('Hay gente en la cabecera: abrí puertas.','',4500);guardar(1)}
 
 const PASEOS={moreno:['Plaza Moreno',13,-6],sanmartin:['Plaza San Martín',916,-6],italia:['Plaza Italia',846,-848],estacion:['Estación de trenes',1708,-905]};
@@ -23724,8 +23812,8 @@ function arrancarPaseo(lugar='moreno'){
  if(spawn)P=Array.from({length:16},(_,i)=>({x:spawn.x+i*2*spawn.dx,z:spawn.z+i*2*spawn.dz,dx:spawn.dx,dz:spawn.dz}));
  if(!spawn)return;G={free:true,freeLugar:lugar,ruta,T,stops:[],path:P,objs:[],colados:[],baches:[],t:0,pts:0,conf:100,i:0,k:idx,abiertas:false,pa:0,cola:0,av:0,steer:0,v:0,a:0,inf:[],nPax:0,boletos:0,serv:0,perd:0,cd:{},bump:0,pax:[],x:spawn.x,z:spawn.z,h:Math.atan2(spawn.dx,spawn.dz),dist:0};
  G.camH=G.h;while(cerca(G.x,G.z,60,200,3));bmat.color.set(L.c);pintarMicro(L);for(const m of mLat)m.emissiveIntensity=turno==='noche'?.16:0;led('FUERA DE SERVICIO');luzBus.intensity=turno==='manana'?0:turno==='pico'?40:260;vidrio.emissive.set(turno==='noche'?0x6b5a34:0);
- for(let i=0;i<T.cars;i++)nuevoAuto(true);bus.visible=true;flechas.visible=false;estado='juego';$('menu').hidden=$('end').hidden=$('pdlg').hidden=true;$('hud').hidden=false;$('toasts').innerHTML='';$('nline').textContent='Paseo libre';$('nname').textContent=dest[0];$('nmeta').textContent='Recorré La Plata a tu ritmo';$('nstat').textContent='Sin recorrido obligatorio';$('nstat').style.color='#1b6c46';$('prompt').hidden=true;
- scene.fog.near=110;scene.fog.far=TOUCH?420:560;cam.far=scene.fog.far+40;encuadre(85);cam.updateProjectionMatrix();toast('Paseo libre. Manejás sin dirección asistida.','good',4500);
+ for(let i=0;i<cantidadAutos(T.cars);i++)nuevoAuto(true);bus.visible=true;flechas.visible=false;estado='juego';$('menu').hidden=$('end').hidden=$('pdlg').hidden=true;$('hud').hidden=false;$('toasts').innerHTML='';$('nline').textContent='Paseo libre';$('nname').textContent=dest[0];$('nmeta').textContent='Recorré La Plata a tu ritmo';$('nstat').textContent='Sin recorrido obligatorio';$('nstat').style.color='#1b6c46';$('prompt').hidden=true;
+ distanciaVista();encuadre(85);cam.updateProjectionMatrix();toast('Paseo libre. Manejás sin dirección asistida.','good',4500);
 }
 /* ---------- tránsito ---------- */
 const carrilD=w=>w.ow?(w.w>=8.5?-2.05:0):w.w/4;
@@ -23755,7 +23843,7 @@ function moverAutos(dt){const bx=Math.sin(G.h),bz=Math.cos(G.h);
   if(tope<20)vt=Math.min(vt,Math.max(0,(tope-6.5)*.8));
   c.fr=vt<c.v-.5||vt<.4;c.v+=clamp(vt-c.v,-9*dt,3*dt);c.q=c.v<.4&&!rojoL?c.q+dt:0;
   c.h+=clamp(e,-2.6*dt*Math.min(1,c.v/3),2.6*dt*Math.min(1,c.v/3));if(L<4)c.h=c.h;const mv=Math.min(c.v*dt,L);c.x+=(dx/L)*mv;c.z+=(dz/L)*mv}
- cars=cars.filter(c=>!c.muerto);if(cars.filter(c=>!c.doble).length<G.T.cars&&R()<dt*5)nuevoAuto()}
+ cars=cars.filter(c=>!c.muerto);if(cars.filter(c=>!c.doble).length<cantidadAutos(G.T.cars)&&R()<dt*5)nuevoAuto()}
 
 /* ---------- reglas ---------- */
 function falta(k,txt,p,conf=0,cd=2.5){if(G.t<(G.cd[k]||0))return;G.cd[k]=G.t+cd;G.pts+=p;G.conf=clamp(G.conf-conf,0,100);if(p<=-40)G.inf.push(txt);toast(txt+(p?`  ${p}`:''),'bad');if(conf>=6&&G.nPax&&R()<.6)toast(QUEJA[R()*4|0],'say');SND.mal()}
@@ -23826,7 +23914,7 @@ function terminar(){estado='fin';SND.ok();const S=G.stops,ok=S.reduce((a,s)=>a+(
 
 /* ---------- HUD ---------- */
 const mini=$('mini').getContext('2d');let hudT=0;
-function hud(){const s=G.stops[G.i],now=reloj();$('clock').textContent=fmt(now);$('kmh').textContent=Math.round(Math.abs(G.v)*3.6);$('pax').textContent=G.nPax;$('pts').textContent=G.pts;const b=$('bar').firstElementChild;b.style.width=G.conf+'%';b.style.background=G.conf>60?'#58c07f':G.conf>30?'#ffcf3a':'#e8544d';
+function hud(){sincronizarAcciones();const s=G.stops[G.i],now=reloj();$('clock').textContent=fmt(now);$('kmh').textContent=Math.round(Math.abs(G.v)*3.6);$('pax').textContent=G.nPax;$('pts').textContent=G.pts;const b=$('bar').firstElementChild;b.style.width=G.conf+'%';b.style.background=G.conf>60?'#58c07f':G.conf>30?'#ffcf3a':'#e8544d';
  const loc=tramoEn(G.x,G.z,Math.sin(G.h),Math.cos(G.h));
  const nombreVia=donde(G.x,G.z,Math.sin(G.h),Math.cos(G.h)),tag=loc?.s.w;
  $('street').textContent=nombreVia+(tag?.speed?' · '+tag.speed+' km/h':'');
@@ -23836,7 +23924,7 @@ function hud(){const s=G.stops[G.i],now=reloj();$('clock').textContent=fmt(now);
   const eta=now+(G.en?0:Math.max(0,G.falt)/G.T.ref*RELOJ/60),d=eta-s.prog,e=$('nstat');e.textContent=d<-1?`Venís ${Math.ceil(-d)} min adelantado`:d<=2?'Venís en horario':`Venís ${Math.floor(d)} min atrasado`;if(!G.i)e.textContent=`Salida: ${fmt(s.prog)}. Abrí puertas y que suban.`;e.style.color=!G.i?'#17191f':d<-1?'#a86400':d<=2?'#1b8a4b':'#c62f2b';
   const pr=$('prompt'),k=TOUCH?'Puertas':'E';let t='';if(G.abiertas){if(G.en&&!s.gente.length&&!s.baja){const f=s.prog-1-now;t=f>0&&G.i<G.stops.length-1?`Aguantá hasta las ${fmt(s.prog-1+.99)} para no salir antes`:`${k}: cerrar puertas y arrancar`}else if(!G.en)t=`${k}: cerrar puertas`}else if(Math.abs(G.v)<.6&&parada())t=`${k}: abrir puertas`;else if(parada())t='Frená acá';else if(Math.abs(G.v)<.6&&colado())t=`${k}: levantarlo fuera de parada`;pr.hidden=!t;pr.textContent=t}
  // minimapa
- const c=mini;c.setTransform(1,0,0,1,0,0);c.fillStyle='#e9ebe4';c.fillRect(0,0,344,344);c.translate(172,205);const hx=Math.sin(G.h),hz=Math.cos(G.h);c.rotate(-Math.atan2(hz,hx));c.scale(2.3,2.3);const m=mx(G.x,G.z);c.translate(-m[0],-m[1]);c.drawImage(base,m[0]-110,m[1]-110,220,220,m[0]-110,m[1]-110,220,220);
+ const c=mini;c.setTransform(1,0,0,1,0,0);c.fillStyle='#e9ebe4';c.fillRect(0,0,344,344);c.translate(172,205);const hx=Math.sin(G.h),hz=Math.cos(G.h);c.rotate(-Math.atan2(hz,hx));c.scale(2.3*.4/MS,2.3*.4/MS);const m=mx(G.x,G.z);c.translate(-m[0],-m[1]);c.drawImage(base,m[0]-110,m[1]-110,220,220,m[0]-110,m[1]-110,220,220);
  if(!G.free){c.strokeStyle=G.ruta.L.c;c.lineWidth=2.6;c.lineJoin='round';c.beginPath();for(let i=Math.max(0,G.k-6);i<Math.min(G.path.length,G.k+170);i++){const p=mx(G.path[i].x,G.path[i].z);c.lineTo(p[0],p[1])}c.stroke()}
  for(let i=G.i;i<Math.min(G.stops.length,G.i+3);i++){const p=mx(G.stops[i].x,G.stops[i].z);c.beginPath();c.arc(p[0],p[1],3.4,0,TAU);c.fillStyle=i===G.i?'#ffcf3a':'#fff';c.fill();c.lineWidth=1.4;c.strokeStyle='#17191f';c.stroke()}
  c.fillStyle='#4b4f58';for(const a of cars){const p=mx(a.x,a.z);c.fillRect(p[0]-1.1,p[1]-1.1,2.2,2.2)}
@@ -23846,9 +23934,9 @@ function hud(){const s=G.stops[G.i],now=reloj();$('clock').textContent=fmt(now);
 const cabCanvas=document.getElementById('cabina'),cabCtx=cabCanvas.getContext('2d');
 function dibujarCabina(G,T){
  cabCanvas.hidden=camK!==1||estado==='menu';document.body.classList.toggle('cab',!cabCanvas.hidden);if(cabCanvas.hidden)return;
- const w=innerWidth,h=innerHeight,d=Math.min(devicePixelRatio,1.6);if(cabCanvas.width!==Math.round(w*d)||cabCanvas.height!==Math.round(h*d)){cabCanvas.width=Math.round(w*d);cabCanvas.height=Math.round(h*d)}
+ const {w,h}=viewport(),d=Math.min(devicePixelRatio,TOUCH?Math.max(.85,mobileScale):1.6);if(cabCanvas.width!==Math.round(w*d)||cabCanvas.height!==Math.round(h*d)){cabCanvas.width=Math.round(w*d);cabCanvas.height=Math.round(h*d)}
  const g=cabCtx;g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,w,h);
- const night=hora.n>.7,base=h*.79,center=w*.42,scale=Math.min(w/1000,h/620),wheelR=105*scale,wy=h*.935,wx=center;
+ const night=hora.n>.7,base=h*(TOUCH&&h>w?.83:.79),center=w*(TOUCH?.5:.42),scale=Math.min(w/1000,h/620),wheelR=105*scale,wy=h*.935,wx=center;
  const poly=(p,fill,stroke)=>{g.beginPath();p.forEach((q,i)=>i?g.lineTo(...q):g.moveTo(...q));g.closePath();g.fillStyle=fill;g.fill();if(stroke){g.strokeStyle=stroke;g.lineWidth=2;g.stroke()}};
  let dash=g.createLinearGradient(0,base,0,h);dash.addColorStop(0,night?'#333a40':'#555e63');dash.addColorStop(.12,'#282d30');dash.addColorStop(.48,'#252a2d');dash.addColorStop(1,'#121517');
  poly([[0,base+16],[w*.17,base],[w*.48,base-11],[w*.69,base+1],[w,base+24],[w,h],[0,h]],dash,'#171c1f');
@@ -23872,8 +23960,10 @@ function dibujarCabina(G,T){
  for(let i=0;i<5;i++){const x=w*.73+i*22*scale,y=base+39*scale;g.fillStyle='#101618';g.beginPath();g.roundRect(x,y,17*scale,21*scale,3*scale);g.fill();g.fillStyle=i===0&&G.abiertas?'#f2c34d':i===1?'#7cba8a':'#68757a';g.fillRect(x+4*scale,y+5*scale,9*scale,4*scale)}
 }
 const ct=new V3(),cl=new V3();
+function distanciaVista(){scene.fog.near=TOUCH?(calid?100:82):110;scene.fog.far=TOUCH?(calid?420:335):560;cam.far=scene.fog.far+40;cam.updateProjectionMatrix()}
+function viewport(){return {w:Math.max(1,document.getElementById('gl').clientWidth||innerWidth),h:Math.max(1,document.getElementById('gl').clientHeight||innerHeight)}}
 function vista(dt,T){
- if(estado==='menu'){ocultarPeatones();document.body.classList.remove('cab');document.getElementById("cabina").hidden=true;for(const e of etiquetasLugar)e.visible=true;const a=T*.035+2.2,m=innerWidth<=760;cam.position.set(Math.cos(a)*330-30,165,Math.sin(a)*330);cl.set(-30,22,0);if(!m)cam.setViewOffset(innerWidth,innerHeight,-240,0,innerWidth,innerHeight);else cam.setViewOffset(innerWidth,innerHeight,0,innerHeight*.34,innerWidth,innerHeight);cam.lookAt(cl);encuadre(290);sun.target.position.set(0,0,0);sun.position.set(...hora.pos.map(q=>q*2.6));scene.fog.near=500;scene.fog.far=1500;if(cam.far!==1600){cam.far=1600;cam.updateProjectionMatrix()}return}
+ if(estado==='menu'){ocultarPeatones();document.body.classList.remove('cab');document.getElementById("cabina").hidden=true;for(const e of etiquetasLugar)e.visible=true;const a=T*.035+2.2,m=TOUCH&&innerHeight>innerWidth||innerWidth<=760;cam.position.set(Math.cos(a)*330-30,165,Math.sin(a)*330);cl.set(-30,22,0);if(!m)cam.setViewOffset(innerWidth,innerHeight,-Math.min(240,innerWidth*.23),0,innerWidth,innerHeight);else cam.setViewOffset(innerWidth,innerHeight,0,innerHeight*.34,innerWidth,innerHeight);cam.lookAt(cl);encuadre(290);sun.target.position.set(0,0,0);sun.position.set(...hora.pos.map(q=>q*2.6));scene.fog.near=TOUCH?180:500;scene.fog.far=TOUCH?650:1500;const far=TOUCH?700:1600;if(cam.far!==far){cam.far=far;cam.updateProjectionMatrix()}return}
  cam.clearViewOffset();const hx=Math.sin(G.h),hz=Math.cos(G.h);
  bus.position.set(G.x,G.bump>0?Math.sin(T*38)*.09*G.bump/.4:Math.sin(T*24)*.006,G.z);bus.rotation.set(0,G.h,(G.w||0)*Math.min(G.v,12)*.007);G.pa+=((G.abiertas?1:0)-G.pa)*Math.min(1,dt*7);puertas.forEach(p=>{p.position.z=p.userData.z-G.pa*1.05;p.position.x=-1.27-G.pa*.08});stopM.color.set(K.down?0xff2a1e:0x7a1512);actualizarGiros(T);
  ruedas.forEach((r,i)=>{r.rotation.y=i<2?-G.steer:0;r.children[0].rotation.x+=G.v*dt/.5});
@@ -23886,33 +23976,73 @@ function vista(dt,T){
  for(const s of G.stops)for(const p of s.gente){p.visible=Math.hypot(p.position.x-G.x,p.position.z-G.z)<170}
  for(const c of G.colados)if(c.g)c.g.userData.brazo.rotation.z=2.6+Math.sin(T*8)*.35;
  dibujarAutos(T);moverPeatones(dt,T);dibujarCabina(G,T);if(ac&&motG){mot.frequency.setTargetAtTime(36+Math.abs(G.v)%6*7+Math.abs(G.v)*2.2+(K.up?8:0),ac.currentTime,.08);motG.gain.setTargetAtTime(estado==='juego'?.3+(K.up?.16:0):0,ac.currentTime,.1)}}
-let ult=0,luzT=0,TT=0;
-function cuadro(ms){requestAnimationFrame(cuadro);const dt=Math.min(.05,(ms-ult)/1000||.016);ult=ms;if(estado==='pausa'){if(motG)motG.gain.value=0;return}TT+=dt;if(estado==='juego'){paso(dt/2);if(estado==='juego')paso(dt/2);hudT+=dt;if(hudT>.09){hudT=0;hud()}}
- if((luzT+=dt)>.15){luzT=0;pintarLuces(G&&estado!=='menu'?G.t:TT)}if(estado==='menu')cerca(60,0,TOUCH?420:820,TOUCH?300:620);else cerca(G.x+Math.sin(G.h)*110,G.z+Math.cos(G.h)*110,TOUCH?330:480,TOUCH||!calid?150:260);vista(dt,TT);lluviaVista(dt);cielo.position.copy(cam.position);uC.T.value=TT;renderer.render(scene,cam);
+let ult=0,luzT=0,TT=0,gT=0,fr=0,fT=0,enc=0,chunkT=0,loadingUI=false,contextLost=false;
+const encuadre=r=>{if(enc===r)return;enc=r;Object.assign(sun.shadow.camera,{left:-r,right:r,top:r,bottom:-r,far:r>100?760:340});sun.shadow.camera.updateProjectionMatrix()};
+function cuadro(ms){
+ requestAnimationFrame(cuadro);if(contextLost||loadingUI||document.hidden){ult=0;return}
+ if(estado==='pausa'){if(motG)motG.gain.value=0;ult=0;return}
+ // The mobile portrait setup completely covers the 3D preview. Suspend it to save battery.
+ if(TOUCH&&estado==='menu'&&innerHeight>=innerWidth){ult=0;return}
+ const target=TOUCH?(estado==='menu'?80:30):0;let elapsed=ult?ms-ult:16.7;if(ult&&elapsed<target)return;ult=ms;
+ const dt=Math.max(.001,Math.min(.12,elapsed/1000));TT+=dt;
+ if(estado==='juego'){const steps=Math.max(1,Math.ceil(dt/.025));for(let j=0;j<steps&&estado==='juego';j++)paso(dt/steps);hudT+=dt;if(hudT>(TOUCH?.14:.09)){hudT=0;hud()}}
+ if((luzT+=dt)>.18){luzT=0;pintarLuces(G&&estado!=='menu'?G.t:TT)}
+ chunkT+=dt;
+ if(!TOUCH||chunkT>.10){chunkT=0;if(estado==='menu')cerca(60,0,TOUCH?320:820,TOUCH?155:620);
+ else cerca(G.x+Math.sin(G.h)*(TOUCH?80:110),G.z+Math.cos(G.h)*(TOUCH?80:110),TOUCH?(calid?320:235):480,TOUCH?(calid?155:112):calid?260:150)}
+ vista(dt,TT);lluviaVista(dt);cielo.position.copy(cam.position);uC.T.value=TT;renderer.render(scene,cam);
  if(estado==='juego'){if((gT+=dt)>3){gT=0;guardar()}
-  if(calid&&store.get('calidad',null)===null){fr++;if((fT+=(ms-fA))>5000){if(fT/fr>42){ponerCalidad(0);toast('Bajé los gráficos para que ande más fluido.')}fT=fr=0}}}fA=ms}
-let gT=0,fr=0,fT=0,fA=0,enc=0;const encuadre=r=>{if(enc===r)return;enc=r;Object.assign(sun.shadow.camera,{left:-r,right:r,top:r,bottom:-r,far:r>100?760:340});sun.shadow.camera.updateProjectionMatrix()};
-function medir(){renderer.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.fov=cam.aspect<1?72:58;cam.updateProjectionMatrix();if(estado==='menu')dibujarMapa()}
-addEventListener('resize',medir);
+  if(elapsed<1000){fr++;fT+=elapsed}if(fT>5500&&fr>3){
+   const avg=fT/fr,manual=store.get(TOUCH?'calidadMovil':'calidad',null);
+   if(TOUCH&&avg>50&&manual===null){if(calid){ponerCalidad(0);distanciaVista();rot();toast('Modo fluido activado.')}else reducirResolucion()}
+   else if(!TOUCH&&calid&&avg>42&&manual===null){ponerCalidad(0);toast('Gráficos más livianos para mejorar fluidez.')}
+   fr=0;fT=0;
+  }
+ }
+}
+let resizeRAF=0,lastPortrait=innerHeight>=innerWidth;
+function medir(){const {w,h}=viewport();renderer.setSize(w,h,false);cam.aspect=w/h;cam.fov=cam.aspect<1?72:58;cam.updateProjectionMatrix();if(estado==='menu')dibujarMapa();if(TOUCH&&lastPortrait!==(h>=w)){lastPortrait=h>=w;soltarControles()}ult=0}
+function pedirMedida(){if(!resizeRAF)resizeRAF=requestAnimationFrame(()=>{resizeRAF=0;medir()})}
+addEventListener('resize',pedirMedida);addEventListener('orientationchange',()=>{soltarControles();pedirMedida()});
+window.visualViewport?.addEventListener('resize',pedirMedida);
 
 /* ---------- controles ---------- */
 const TEC={KeyW:'up',ArrowUp:'up',KeyS:'down',ArrowDown:'down',KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right'};
 function bocina(){SND.bocina();for(const c of cars)if(!c.doble&&Math.hypot(c.x-G.x,c.z-G.z)<25)c.q=Math.max(c.q,7.5);const d=cars.find(c=>c.doble&&Math.hypot(c.x-G.x,c.z-G.z)<26&&(c.x-G.x)*Math.sin(G.h)+(c.z-G.z)*Math.cos(G.h)>0);if(d&&!d.oy){d.oy=1;if(R()<.5){toast('«¡Son dos minutos, maestro!»','say')}else{toast('«Ya lo saco, ya lo saco…»','say');setTimeout(()=>{cars=cars.filter(c=>c!==d)},2200)}}}
 const camara=()=>{camK=(camK+1)%3;store.set('cam',camK)},ayuda=()=>{asist=!asist;store.set('asist',asist);toast('Dirección asistida: '+(asist?'sí':'no'))};
-function pausar(v){if(v&&estado==='juego'){guardar(1);estado='pausa';$('pdlg').hidden=false;rot();$('cont').focus()}else if(!v&&estado==='pausa'){estado='juego';$('pdlg').hidden=true;document.activeElement?.blur()}for(const k in K)K[k]=0}
-const rot=()=>{$('bclima').textContent='Clima: '+(climaLluvia?'lluvia':'seco');$('bas').textContent='Dirección asistida: '+(asist?'sí':'no');$('bsnd').textContent='Sonido: '+(mudo?'no':'sí');$('breal').textContent='Guía de ruta: '+(guias?'sí':'no');$('bcal').textContent='Gráficos: '+(calid?'altos':'livianos')};
-addEventListener('keydown',e=>{if(estado==='pausa'){if((e.code==='KeyP'||e.code==='Escape')&&!e.repeat)pausar(false);return}if(estado!=='juego'||e.ctrlKey||e.metaKey)return;const k=TEC[e.code];if(k){K[k]=1;e.preventDefault();return}if(e.repeat)return;
- const f={KeyE:puerta,Space:puerta,KeyH:bocina,KeyC:camara,KeyM:()=>{setMudo(!mudo);toast('Sonido: '+(mudo?'no':'sí'))},KeyP:()=>pausar(true),Escape:()=>pausar(true),KeyV:ayuda,KeyR:cambiaGuias,KeyJ:()=>intermitente=intermitente===-1?0:-1,KeyL:()=>intermitente=intermitente===1?0:1}[e.code];if(f){f();e.preventDefault()}});
-addEventListener('keyup',e=>{const k=TEC[e.code];if(k)K[k]=0});addEventListener('blur',()=>{for(const k in K)K[k]=0});document.addEventListener('visibilitychange',()=>document.hidden&&pausar(true));
-document.querySelectorAll('.touch button').forEach(b=>{const k=b.dataset.k,f=v=>{b.classList.toggle('on',!!v);if(k==='door'){if(v)puerta()}else if(k==='horn'){if(v&&estado==='juego')bocina()}else K[k]=v};b.onpointerdown=e=>{e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch{}f(1)};b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>f(0);b.oncontextmenu=e=>e.preventDefault()});
-if(TOUCH){document.body.classList.add('t');$('keys').innerHTML='<dt>◀ ▶</dt><dd>doblar (la dirección asistida te ayuda)</dd><dt>Gas y Freno</dt><dd>el freno también da marcha atrás</dd><dt>Puertas</dt><dd>abrir y cerrar en la parada</dd>'}
+function syncControles(){for(const k of ['up','down','left','right'])K[k]=keyboardHeld.has(k)||[...touchHeld.values()].some(o=>o.k===k);for(const b of document.querySelectorAll('.touch button[data-k]')){const on=[...touchHeld.values()].some(o=>o.b===b);b.classList.toggle('on',on)}}
+function soltarControles(){keyboardHeld.clear();const held=[...touchHeld.entries()];touchHeld.clear();for(const [id,o] of held)try{if(o.b.hasPointerCapture(id))o.b.releasePointerCapture(id)}catch{}syncControles()}
+function pausar(v){soltarControles();if(v&&estado==='juego'){guardar(1);estado='pausa';$('pdlg').hidden=false;rot();if(!TOUCH)$('cont').focus()}else if(!v&&estado==='pausa'){estado='juego';$('pdlg').hidden=true;document.activeElement?.blur();if(ac)audio();ult=0}}
+const rot=()=>{$('qFluido').setAttribute('aria-pressed',String(!calid));$('qDetalle').setAttribute('aria-pressed',String(!!calid));$('bclima').textContent='Clima: '+(climaLluvia?'lluvia':'seco');$('bas').textContent='Dirección asistida: '+(asist?'sí':'no');$('bsnd').textContent='Sonido: '+(mudo?'no':'sí');$('breal').textContent='Guía de ruta: '+(guias?'sí':'no');$('bcal').textContent='Gráficos: '+(calid?'altos':'livianos')};
+addEventListener('keydown',e=>{if(estado==='pausa'){if((e.code==='KeyP'||e.code==='Escape')&&!e.repeat)pausar(false);return}if(estado!=='juego'||e.ctrlKey||e.metaKey)return;const k=TEC[e.code];if(k){keyboardHeld.add(k);syncControles();e.preventDefault();return}if(e.repeat)return;
+ const f={KeyE:puerta,Space:puerta,KeyH:bocina,KeyC:camara,KeyM:()=>{setMudo(!mudo);toast('Sonido: '+(mudo?'no':'sí'))},KeyP:()=>pausar(true),Escape:()=>pausar(true),KeyV:ayuda,KeyR:cambiaGuias,KeyJ:()=>giro(-1),KeyL:()=>giro(1)}[e.code];if(f){f();e.preventDefault()}});
+function giro(dir){intermitente=intermitente===dir?0:dir;sincronizarAcciones()}
+function sincronizarAcciones(){$('touchLeft').setAttribute('aria-pressed',String(intermitente===-1));$('touchRight').setAttribute('aria-pressed',String(intermitente===1));$('tr').querySelector('[data-k=door]').setAttribute('aria-pressed',String(!!G?.abiertas))}
+addEventListener('keyup',e=>{const k=TEC[e.code];if(k){keyboardHeld.delete(k);syncControles()}});
+addEventListener('blur',soltarControles);document.addEventListener('visibilitychange',()=>{if(document.hidden){soltarControles();pausar(true)}});
+const onPointerEnd=e=>{if(touchHeld.delete(e.pointerId))syncControles()};
+for(const b of document.querySelectorAll('.touch button[data-k]')){
+ const k=b.dataset.k;
+ b.addEventListener('pointerdown',e=>{if(estado!=='juego'||e.button>0)return;e.preventDefault();if(touchHeld.has(e.pointerId))return;touchHeld.set(e.pointerId,{k,b});try{b.setPointerCapture(e.pointerId)}catch{}
+  if(k==='door'){puerta();sincronizarAcciones()}else if(k==='horn')bocina();syncControles()
+ });b.addEventListener('lostpointercapture',onPointerEnd);b.addEventListener('pointercancel',onPointerEnd);b.addEventListener('contextmenu',e=>e.preventDefault());
+}
+addEventListener('pointerup',onPointerEnd);addEventListener('pointercancel',onPointerEnd);
+$('pauseTouch').onclick=()=>pausar(true);$('touchCam').onclick=()=>{if(estado==='juego')camara()};$('touchLeft').onclick=()=>{if(estado==='juego')giro(-1)};$('touchRight').onclick=()=>{if(estado==='juego')giro(1)};
+function elegirCalidad(q){ponerCalidad(q);store.set(TOUCH?'calidadMovil':'calidad',q);if(estado!=='menu')distanciaVista();fr=fT=0;rot()}
+$('qFluido').onclick=()=>elegirCalidad(0);$('qDetalle').onclick=()=>elegirCalidad(1);
+$('mapToggle').onclick=()=>{const show=$('mapToggle').getAttribute('aria-expanded')!=='true';$('mapToggle').setAttribute('aria-expanded',String(show));$('mapToggle').innerHTML=show?'Ocultar mapa del recorrido <span aria-hidden="true">⌃</span>':'Ver mapa del recorrido <span aria-hidden="true">⌄</span>';$('map').classList.toggle('map-open',show);if(show)requestAnimationFrame(dibujarMapa)};
+if(TOUCH){document.body.classList.add('t');for(const id of ['mobileIntro','qualitySetup','mapToggle','pauseTouch'])$(id).hidden=false;$('keys').innerHTML='<dt>◀ ▶</dt><dd>Doblar. Podés mantenerlos mientras acelerás o frenás.</dd><dt>Gas y Freno</dt><dd>Mantené pulsado; Freno también da marcha atrás.</dd><dt>Puertas y Bocina</dt><dd>Un toque para accionar.</dd><dt>Cámara y giros</dt><dd>Botones sobre los controles de dirección.</dd>'}
+function iniciarUI(fn){if(loadingUI)return;soltarControles();audio();loadingUI=true;$('gameLoading').hidden=false;requestAnimationFrame(()=>requestAnimationFrame(()=>{try{fn();sincronizarAcciones()}catch(error){console.error(error);$('graphicsMessage').textContent='No se pudo preparar la ciudad. Recargá y probá el modo fluido.';$('graphicsError').hidden=false}finally{loadingUI=false;$('gameLoading').hidden=true;ult=0;document.activeElement?.blur()}}))}
+$('gl').addEventListener('webglcontextlost',e=>{e.preventDefault();contextLost=true;soltarControles();if(estado==='juego')pausar(true);$('graphicsMessage').textContent='La vista 3D se quedó sin recursos. Si no se recupera, recargá y elegí el modo fluido.';$('graphicsError').hidden=false});
+$('gl').addEventListener('webglcontextrestored',()=>{contextLost=false;$('graphicsError').hidden=true;pedirMedida();ult=0});
 const irMenu=()=>{if(estado==='pausa')guardar(1);limpiar();G=null;dibujarAutos(0);estado='menu';if(motG)motG.gain.value=0;bus.visible=flechas.visible=zona.visible=punta.visible=false;$('hud').hidden=$('end').hidden=$('pdlg').hidden=true;$('menu').hidden=false;menu()};
-$('breal').onclick=cambiaGuias;$('bcal').onclick=()=>{ponerCalidad(calid?0:1);store.set('calidad',calid);rot()};$('seguir').onclick=()=>{if(curso){arrancar(curso);document.activeElement?.blur()}};addEventListener('pagehide',()=>guardar(1));
-$('seco').onclick=()=>climaSet(false);$('lluvia').onclick=()=>climaSet(true);$('bclima').onclick=()=>{climaSet(!climaLluvia);rot()};$('paseoGo').onclick=()=>{arrancarPaseo($('paseoLugar').value);document.activeElement?.blur()};$('go').onclick=()=>{arrancar();document.activeElement?.blur()};$('again').onclick=$('rest').onclick=()=>{estado='menu';if(G?.free)arrancarPaseo(G.freeLugar);else arrancar();document.activeElement?.blur()};$('tomenu').onclick=$('pmenu').onclick=irMenu;$('pausa').onclick=()=>pausar(true);$('cont').onclick=()=>pausar(false);$('bas').onclick=()=>{ayuda();rot()};$('bcam').onclick=camara;$('bsnd').onclick=()=>{setMudo(!mudo);rot()};
+$('breal').onclick=cambiaGuias;$('bcal').onclick=()=>elegirCalidad(calid?0:1);$('seguir').onclick=()=>{if(curso)iniciarUI(()=>arrancar(curso))};addEventListener('pagehide',()=>guardar(1));
+$('seco').onclick=()=>climaSet(false);$('lluvia').onclick=()=>climaSet(true);$('bclima').onclick=()=>{climaSet(!climaLluvia);rot()};$('paseoGo').onclick=()=>iniciarUI(()=>arrancarPaseo($('paseoLugar').value));$('go').onclick=()=>iniciarUI(()=>arrancar());$('again').onclick=$('rest').onclick=()=>iniciarUI(()=>{const libre=G?.free,spot=G?.freeLugar;estado='menu';if(libre)arrancarPaseo(spot);else arrancar()});$('tomenu').onclick=$('pmenu').onclick=irMenu;$('pausa').onclick=()=>pausar(true);$('cont').onclick=()=>pausar(false);$('bas').onclick=()=>{ayuda();rot()};$('bcam').onclick=camara;$('bsnd').onclick=()=>{setMudo(!mudo);rot()};
 
-window.micrero={guardar,clima:climaSet,paseo:arrancarPaseo,get curso(){return curso},get perfil(){return perfil},get G(){return G},K,paso,puerta,get cars(){return cars},get estado(){return estado},ir(l,v,t){sel=l;vuelta=v;turno=t;menu();arrancar()},hud,LINEAS,armarRuta,cam:v=>camK=v};
-ponerCalidad(store.get('calidad',1));menu();medir();dibujarAutos(0);pintarLuces(0);document.fonts?.ready.then(()=>{if(estado==='menu')dibujarMapa()});
-$('paseoGo').disabled=false;$('go').disabled=false;$('go').textContent='Arrancar';requestAnimationFrame(cuadro);
+window.micrero={guardar,clima:climaSet,paseo:arrancarPaseo,get curso(){return curso},get perfil(){return perfil},get G(){return G},K,paso,puerta,get cars(){return cars},get estado(){return estado},get calidad(){return calid},get resolucion(){return renderer.getPixelRatio()},get camara(){return camK},get giros(){return intermitente},ir(l,v,t){sel=l;vuelta=v;turno=t;menu();arrancar()},hud,LINEAS,armarRuta,cam:v=>camK=v};
+ponerCalidad(store.get(TOUCH?'calidadMovil':'calidad',TOUCH?0:1));rot();menu();medir();dibujarAutos(0);pintarLuces(0);document.fonts?.ready.then(()=>{if(estado==='menu')dibujarMapa()});
+$('paseoGo').disabled=false;$('go').disabled=false;legajo();requestAnimationFrame(cuadro);
 }
 
 </script>
